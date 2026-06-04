@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Goal Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --bg:     #0a0910;
+      --card:   rgba(255,255,255,0.035);
+      --border: rgba(255,255,255,0.08);
+      --text:   #f0eeff;
+      --muted:  #6b6880;
+      --neon:   #c084fc;
+      --fire:   #fb923c;
+      --gold:   #fbbf24;
+      --ice:    #60a5fa;
+      --accent: #c084fc;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── Custom cursor ── */
+    #cursor-dot {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: #c084fc;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width .15s, height .15s, background .15s;
+      box-shadow: 0 0 14px #c084fc, 0 0 28px #c084fc88;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid rgba(192,132,252,0.45);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: width .35s ease, height .35s ease, border-color .35s ease;
+    }
+    body:has(a:hover) #cursor-dot,
+    body:has(button:hover) #cursor-dot { width: 14px; height: 14px; background: var(--fire); box-shadow: 0 0 20px var(--fire); }
+    body:has(a:hover) #cursor-ring,
+    body:has(button:hover) #cursor-ring { width: 52px; height: 52px; border-color: rgba(251,146,60,0.5); }
+
+    /* ── Canvas background ── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Radial cursor glow ── */
+    #cursor-glow {
+      position: fixed;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(192,132,252,0.07) 0%, transparent 70%);
+      transition: left .08s, top .08s;
+    }
+
+    /* ── Layout ── */
+    .page-wrap {
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem 6rem;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.4rem 2rem;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      background: rgba(10,9,16,0.6);
+      position: sticky;
+      top: 0;
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: .12em;
+      background: linear-gradient(135deg, #f0eeff, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: .6rem; align-items: center; }
+    .nav-btn {
+      padding: .45rem 1.1rem;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: .82rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: transparent;
+      cursor: pointer;
+      transition: background .2s, border-color .2s, box-shadow .2s;
+      letter-spacing: .03em;
+    }
+    .nav-btn:hover { background: rgba(192,132,252,0.1); border-color: rgba(192,132,252,0.35); }
+    .nav-btn.primary {
+      background: linear-gradient(135deg, #c084fc22, #9333ea22);
+      border-color: #c084fc44;
+      color: #c084fc;
+    }
+    .nav-btn.primary:hover { background: linear-gradient(135deg, #c084fc, #9333ea); color: #fff; border-color: transparent; box-shadow: 0 0 28px #c084fc55; }
+
+    /* ── Celebration overlay ── */
+    #celebrate-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      pointer-events: none;
+    }
+    #celebrate-overlay.show { display: flex; }
+    .celebrate-card {
+      background: linear-gradient(135deg, #1a0a2e, #0f0720);
+      border: 1px solid #c084fc44;
+      border-radius: 24px;
+      padding: 3rem 3.5rem;
+      text-align: center;
+      pointer-events: all;
+      animation: celebPop .45s cubic-bezier(.34,1.56,.64,1) both;
+      box-shadow: 0 0 80px #c084fc22, 0 40px 120px rgba(0,0,0,.7);
+      max-width: 420px;
+    }
+    @keyframes celebPop {
+      from { opacity:0; transform:scale(.7) translateY(30px); }
+      to   { opacity:1; transform:scale(1) translateY(0); }
+    }
+    .celebrate-emoji { font-size: 4.5rem; display: block; margin-bottom: 1rem; animation: spin1 .8s ease; }
+    @keyframes spin1 { from { transform: rotateY(0deg) scale(0); } to { transform: rotateY(360deg) scale(1); } }
+    .celebrate-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; letter-spacing: .08em; background: linear-gradient(135deg,#fbbf24,#fb923c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .celebrate-sub { color: var(--muted); font-size: .9rem; margin: .5rem 0 1.5rem; }
+    .celebrate-close { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); padding: .5rem 1.8rem; border-radius: 99px; cursor: pointer; font-family: 'Outfit',sans-serif; font-size: .85rem; font-weight: 600; transition: background .2s; }
+    .celebrate-close:hover { background: rgba(255,255,255,.12); }
+
+    /* ── Confetti canvas ── */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      pointer-events: none;
+      display: none;
+    }
+    #confetti-canvas.show { display: block; }
+
+    a { color: inherit; }
+    select option { background: #1a1625; color: var(--text); }
+  </style>
+</head>
+<body>
+
+<!-- Cursor elements -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+<div id="cursor-glow"></div>
+
+<!-- Animated background canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Confetti canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Celebration overlay -->
+<div id="celebrate-overlay">
+  <div class="celebrate-card">
+    <span class="celebrate-emoji" id="cel-emoji">🏆</span>
+    <div class="celebrate-title" id="cel-title">MILESTONE!</div>
+    <div class="celebrate-sub" id="cel-sub">You're crushing it!</div>
+    <button class="celebrate-close" onclick="closeCelebration()">Keep Going 🔥</button>
+  </div>
+</div>
+
+<!-- Floating quotes container -->
+<div id="quotes-container" style="position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden;"></div>
+
+<!-- Nav -->
+<nav>
+  <a href="/" class="nav-logo">⚡ GOALVERSE</a>
+  <div class="nav-links">
+    {% if user.is_authenticated %}
+      <span style="font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:.4rem;">
+        👾 {{ user.username }}
+      </span>
+      <a href="/add/" class="nav-btn primary">+ New Goal</a>
+      <form method="post" action="/logout/" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="nav-btn" style="cursor:pointer;">Sign Out</button>
+      </form>
+    {% else %}
+      <a href="/login/" class="nav-btn primary">Sign In</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- Page content -->
+<div class="page-wrap">
+  {% block content %}{% endblock %}
+</div>
+
+<!-- ══════════════ GLOBAL JS ══════════════ -->
+<script>
+/* ── Cursor tracking ── */
+const dot  = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+const glow = document.getElementById('cursor-glow');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  dot.style.left  = mx + 'px';
+  dot.style.top   = my + 'px';
+  glow.style.left = mx + 'px';
+  glow.style.top  = my + 'px';
+});
+
+(function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+
+/* ── Background canvas: stars + nebula + mouse-reactive lines ── */
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, stars = [], nebulas = [], mouse = {x: -9999, y: -9999};
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+  /* Star class */
+  class Star {
+    constructor() { this.reset(true); }
+    reset(init) {
+      this.x  = Math.random() * W;
+      this.y  = init ? Math.random() * H : -2;
+      this.r  = Math.random() * 1.4 + 0.2;
+      this.vy = Math.random() * 0.18 + 0.04;
+      this.vx = (Math.random() - .5) * 0.06;
+      this.a  = Math.random() * 0.7 + 0.2;
+      this.twinkleSpeed = Math.random() * 0.02 + 0.005;
+      this.twinkleOffset = Math.random() * Math.PI * 2;
+      this.color = Math.random() < .12 ? '#c084fc' : Math.random() < .08 ? '#60a5fa' : '#fff';
+    }
+    update(t) {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.y > H + 5) this.reset(false);
+      const twinkle = Math.sin(t * this.twinkleSpeed + this.twinkleOffset) * 0.3 + 0.7;
+      return twinkle;
+    }
+    draw(ctx, twinkle) {
+      ctx.save();
+      ctx.globalAlpha = this.a * twinkle;
+      ctx.fillStyle   = this.color;
+      ctx.shadowBlur  = this.color !== '#fff' ? 8 : 0;
+      ctx.shadowColor = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* Nebula blobs */
+  class Nebula {
+    constructor() {
+      this.x  = Math.random() * W;
+      this.y  = Math.random() * H;
+      this.r  = Math.random() * 300 + 150;
+      this.dx = (Math.random() - .5) * 0.15;
+      this.dy = (Math.random() - .5) * 0.1;
+      const colors = ['#c084fc', '#9333ea', '#60a5fa', '#fb923c', '#1d4ed8'];
+      this.color = colors[Math.floor(Math.random() * colors.length)];
+      this.phase = Math.random() * Math.PI * 2;
+    }
+    update(t) {
+      this.x += this.dx;
+      this.y += this.dy;
+      if (this.x < -this.r) this.x = W + this.r;
+      if (this.x > W + this.r) this.x = -this.r;
+      if (this.y < -this.r) this.y = H + this.r;
+      if (this.y > H + this.r) this.y = -this.r;
+    }
+    draw(ctx, t) {
+      const pulse = Math.sin(t * 0.0008 + this.phase) * 0.015 + 0.03;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r);
+      g.addColorStop(0, this.color);
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* Shooting stars */
+  const shooters = [];
+  class Shooter {
+    constructor() {
+      this.x  = Math.random() * W;
+      this.y  = Math.random() * H * .5;
+      this.len = Math.random() * 120 + 60;
+      this.angle = Math.PI / 4 + (Math.random() - .5) * 0.4;
+      this.speed = Math.random() * 8 + 5;
+      this.life  = 1;
+      this.decay = Math.random() * 0.015 + 0.01;
+    }
+    update() { this.x += Math.cos(this.angle) * this.speed; this.y += Math.sin(this.angle) * this.speed; this.life -= this.decay; }
+    draw(ctx) {
+      ctx.save();
+      ctx.globalAlpha = this.life * 0.8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth   = 1.2;
+      ctx.shadowBlur  = 6;
+      ctx.shadowColor = '#c084fc';
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x - Math.cos(this.angle) * this.len * this.life, this.y - Math.sin(this.angle) * this.len * this.life);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* Mouse-reactive connection lines */
+  function drawConnections(t) {
+    const RADIUS = 160;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const dx = s.x - mouse.x, dy = s.y - mouse.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < RADIUS) {
+        ctx.save();
+        ctx.globalAlpha = (1 - dist / RADIUS) * 0.28;
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth   = 0.6;
+        ctx.shadowBlur  = 4;
+        ctx.shadowColor = '#c084fc';
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  /* Mouse ripple on click */
+  const ripples = [];
+  document.addEventListener('click', e => {
+    ripples.push({ x: e.clientX, y: e.clientY, r: 0, maxR: 120, a: 0.7 });
+  });
+
+  /* Spaceships */
+  const ships = [];
+  class Spaceship {
+    constructor() { this.reset(true); }
+    reset(init) {
+      this.side  = Math.random() < .5 ? 'left' : 'right';
+      this.y     = Math.random() * H * .75 + 50;
+      this.x     = this.side === 'left' ? -80 : W + 80;
+      this.speed = (Math.random() * 1.2 + 0.5) * (this.side === 'left' ? 1 : -1);
+      this.scale = Math.random() * 0.5 + 0.35;
+      this.vy    = (Math.random() - .5) * 0.3;
+      this.angle = this.side === 'left' ? 0 : Math.PI;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.color  = ['#c084fc','#60a5fa','#fb923c','#34d399'][Math.floor(Math.random()*4)];
+      this.thrustPhase = 0;
+      if (init) this.x = Math.random() * W;
+    }
+    update() {
+      this.x += this.speed;
+      this.y += this.vy + Math.sin(this.wobble) * 0.15;
+      this.wobble += 0.02;
+      this.thrustPhase += 0.18;
+      if (this.side === 'left' && this.x > W + 100) this.reset(false);
+      if (this.side === 'right' && this.x < -100) this.reset(false);
+    }
+    draw(ctx) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      ctx.scale(this.scale, this.scale);
+      const c = this.color;
+
+      /* Thrust flame */
+      const flameLen = 18 + Math.sin(this.thrustPhase) * 8;
+      const flameGrad = ctx.createLinearGradient(-30, 0, -30 - flameLen, 0);
+      flameGrad.addColorStop(0, this.color + 'cc');
+      flameGrad.addColorStop(1, 'transparent');
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.moveTo(-28, -6);
+      ctx.lineTo(-28 - flameLen, 0);
+      ctx.lineTo(-28, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      /* Body */
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#1a1030';
+      ctx.beginPath();
+      ctx.moveTo(30, 0);
+      ctx.lineTo(-20, -14);
+      ctx.lineTo(-28, -8);
+      ctx.lineTo(-28, 8);
+      ctx.lineTo(-20, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      /* Hull accent */
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+
+      /* Cockpit */
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = c + '55';
+      ctx.beginPath();
+      ctx.ellipse(8, 0, 10, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      /* Wings */
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = '#0f0a20';
+      ctx.strokeStyle = c + '88';
+      ctx.lineWidth = 1;
+      /* Top wing */
+      ctx.beginPath();
+      ctx.moveTo(-5, -14);
+      ctx.lineTo(-18, -28);
+      ctx.lineTo(-26, -22);
+      ctx.lineTo(-20, -14);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      /* Bottom wing */
+      ctx.beginPath();
+      ctx.moveTo(-5, 14);
+      ctx.lineTo(-18, 28);
+      ctx.lineTo(-26, 22);
+      ctx.lineTo(-20, 14);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      /* Engine glow dots */
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = c;
+      ctx.shadowBlur = 8; ctx.shadowColor = c;
+      ctx.beginPath(); ctx.arc(-24, -5, 2.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-24,  5, 2.5, 0, Math.PI*2); ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  /* Init */
+  for (let i = 0; i < 220; i++) stars.push(new Star());
+  for (let i = 0; i < 5;   i++) nebulas.push(new Nebula());
+  for (let i = 0; i < 3;   i++) ships.push(new Spaceship());
+
+  let t = 0;
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    t++;
+
+    /* Nebulas */
+    nebulas.forEach(n => { n.update(t); n.draw(ctx, t); });
+
+    /* Stars */
+    stars.forEach(s => { const tw = s.update(t); s.draw(ctx, tw); });
+
+    /* Connections */
+    drawConnections(t);
+
+    /* Spaceships */
+    if (Math.random() < 0.002 && ships.length < 5) ships.push(new Spaceship());
+    ships.forEach(s => { s.update(); s.draw(ctx); });
+
+    /* Shooting stars */
+    if (Math.random() < 0.004) shooters.push(new Shooter());
+    for (let i = shooters.length - 1; i >= 0; i--) {
+      shooters[i].update();
+      shooters[i].draw(ctx);
+      if (shooters[i].life <= 0) shooters.splice(i, 1);
+    }
+
+    /* Ripples */
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r  += 4;
+      rp.a  -= 0.018;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rp.a);
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth   = 1.5;
+      ctx.shadowBlur  = 10;
+      ctx.shadowColor = '#c084fc';
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      if (rp.a <= 0) ripples.splice(i, 1);
+    }
+
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ── Celebration system ── */
+const celebrations = [];
+let celebIdx = 0;
+let celebActive = false;
+
+{% if celebrate %}
+{% for c in celebrate %}
+  celebrations.push({{ c | safe }});
+{% endfor %}
+{% endif %}
+
+function getCelebrationContent(c) {
+  if (c.level === 100)    return { emoji: '🏆', title: 'GOAL COMPLETE!', sub: `"${c.title}" — 100% done. Legendary.` };
+  if (c.level === 75)     return { emoji: '🔥', title: '75% DONE!',      sub: `"${c.title}" — almost there!` };
+  if (c.level === 50)     return { emoji: '⚡', title: 'HALFWAY!',        sub: `"${c.title}" — you're at the halfway point!` };
+  if (c.level === 25)     return { emoji: '🚀', title: 'FIRST QUARTER!', sub: `"${c.title}" — you've launched!` };
+  if (c.level === 'streak' && c.streak === 30) return { emoji: '🌋', title: '30-DAY STREAK!', sub: `"${c.title}" — unstoppable!` };
+  if (c.level === 'streak' && c.streak === 14) return { emoji: '💎', title: '2-WEEK STREAK!',  sub: `"${c.title}" — two weeks strong!` };
+  if (c.level === 'streak' && c.streak === 7)  return { emoji: '⚡', title: '7-DAY STREAK!',   sub: `"${c.title}" — one full week!` };
+  if (c.level === 'streak' && c.streak === 3)  return { emoji: '🔥', title: '3-DAY STREAK!',   sub: `"${c.title}" — you're on fire!` };
+  if (c.level === 'halfday') return { emoji: '🌗', title: `DAY ${c.day}!`, sub: `"${c.title}" — halfway through your ${c.total}-day goal!` };
+  if (c.level === 'lastday') return { emoji: '🏁', title: 'FINAL DAY!',   sub: `"${c.title}" — today is the last day. Go!` };
+  return { emoji: '🎉', title: 'MILESTONE!', sub: `"${c.title}"` };
+}
+
+function showNextCelebration() {
+  if (celebIdx >= celebrations.length) { celebActive = false; return; }
+  celebActive = true;
+  const c = celebrations[celebIdx++];
+  const { emoji, title, sub } = getCelebrationContent(c);
+  document.getElementById('cel-emoji').textContent = emoji;
+  document.getElementById('cel-title').textContent = title;
+  document.getElementById('cel-sub').textContent   = sub;
+  document.getElementById('celebrate-overlay').classList.add('show');
+  startConfetti();
+}
+
+function closeCelebration() {
+  document.getElementById('celebrate-overlay').classList.remove('show');
+  stopConfetti();
+  setTimeout(showNextCelebration, 300);
+}
+
+/* Confetti */
+let confettiAnim, confettiPieces = [];
+const confCanvas = document.getElementById('confetti-canvas');
+const confCtx    = confCanvas.getContext('2d');
+
+function startConfetti() {
+  confCanvas.width  = window.innerWidth;
+  confCanvas.height = window.innerHeight;
+  confCanvas.classList.add('show');
+  confettiPieces = Array.from({length: 90}, () => ({
+    x: Math.random() * confCanvas.width,
+    y: -20,
+    r: Math.random() * 7 + 3,
+    color: ['#c084fc','#fb923c','#fbbf24','#34d399','#60a5fa','#f472b6'][Math.floor(Math.random()*6)],
+    vx: (Math.random()-0.5)*4,
+    vy: Math.random()*3+2,
+    spin: (Math.random()-0.5)*0.2,
+    angle: 0,
+    shape: Math.random() > .5 ? 'rect' : 'circle'
+  }));
+  function drawConf() {
+    confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+    confettiPieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.angle += p.spin;
+      confCtx.save();
+      confCtx.translate(p.x, p.y);
+      confCtx.rotate(p.angle);
+      confCtx.fillStyle = p.color;
+      confCtx.globalAlpha = 0.85;
+      if (p.shape === 'rect') confCtx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+      else { confCtx.beginPath(); confCtx.arc(0,0,p.r,0,Math.PI*2); confCtx.fill(); }
+      confCtx.restore();
+      if (p.y > confCanvas.height + 20) p.y = -20;
+    });
+    confettiAnim = requestAnimationFrame(drawConf);
+  }
+  drawConf();
+}
+
+function stopConfetti() {
+  cancelAnimationFrame(confettiAnim);
+  confCanvas.classList.remove('show');
+}
+
+/* ── Floating motivation quotes ── */
+(function() {
+  const QUOTES = [
+    { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+    { text: "Small steps every day lead to giant leaps.", author: "Mission Control" },
+    { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+    { text: "Stars can't shine without darkness.", author: "Deep Space Wisdom" },
+    { text: "Every astronaut was once someone who just looked up.", author: "Unknown" },
+    { text: "Progress, not perfection.", author: "Mission Log" },
+    { text: "Your only limit is your mind.", author: "Cosmic Truth" },
+    { text: "One small check-in for you. One giant leap for your goals.", author: "GoalVerse" },
+    { text: "Consistency beats intensity, every time.", author: "The Orbit Law" },
+    { text: "Launch now. Perfect later.", author: "Space Protocol" },
+    { text: "What you do today can improve all your tomorrows.", author: "Ralph Marston" },
+    { text: "The universe rewards those who keep going.", author: "Stellar Wisdom" },
+    { text: "Don't stop when you're tired. Stop when you're done.", author: "Mission Rule #1" },
+    { text: "Even rockets need a countdown. Start yours.", author: "GoalVerse" },
+    { text: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln" },
+  ];
+
+  const container = document.getElementById('quotes-container');
+  let quoteIdx = Math.floor(Math.random() * QUOTES.length);
+
+  function spawnQuote() {
+    const q = QUOTES[quoteIdx % QUOTES.length];
+    quoteIdx++;
+
+    const el = document.createElement('div');
+    const side = Math.random() < .5 ? 'left' : 'right';
+    const topPct = 15 + Math.random() * 65;
+    const colors = ['#c084fc', '#60a5fa', '#fb923c', '#34d399', '#fbbf24'];
+    const accentColor = colors[Math.floor(Math.random() * colors.length)];
+
+    el.style.cssText = `
+      position: absolute;
+      ${side}: ${side === 'left' ? '-340px' : '-340px'};
+      top: ${topPct}%;
+      width: 300px;
+      background: rgba(10,9,16,0.82);
+      border: 1px solid ${accentColor}33;
+      border-left: 3px solid ${accentColor};
+      border-radius: 12px;
+      padding: 14px 16px;
+      backdrop-filter: blur(12px);
+      pointer-events: none;
+      transition: opacity .6s ease;
+      opacity: 0;
+      box-shadow: 0 0 24px ${accentColor}18;
+    `;
+
+    el.innerHTML = `
+      <div style="font-size:.72rem;color:${accentColor};letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin-bottom:6px;">🚀 Mission Boost</div>
+      <div style="font-size:.84rem;color:#e8e4ff;line-height:1.5;font-style:italic;">"${q.text}"</div>
+      <div style="font-size:.7rem;color:#6b6880;margin-top:6px;">— ${q.author}</div>
+    `;
+
+    container.appendChild(el);
+
+    /* Slide in */
+    const inX = side === 'left' ? '20px' : '-20px';
+    requestAnimationFrame(() => {
+      el.style.transition = 'opacity .7s ease, transform .7s ease, ' + side + ' .7s ease';
+      el.style[side] = '18px';
+      el.style.opacity = '1';
+    });
+
+    /* Slide out after 4s */
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style[side] = '-340px';
+      setTimeout(() => el.remove(), 800);
+    }, 4200);
+  }
+
+  /* Spawn quotes every 7 seconds, staggered start */
+  setTimeout(() => {
+    spawnQuote();
+    setInterval(spawnQuote, 7000);
+  }, 3000);
+})();
+
+window.addEventListener('load', () => {
+  if (celebrations.length) setTimeout(showNextCelebration, 800);
+});
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

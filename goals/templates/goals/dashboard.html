@@ -1,0 +1,943 @@
+{% extends 'goals/base.html' %}
+{% block content %}
+
+<style>
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero {
+  text-align: center;
+  padding: 4rem 1rem 2.5rem;
+  position: relative;
+}
+.hero-tag {
+  display: inline-block;
+  border: 1px solid #c084fc44;
+  border-radius: 99px;
+  padding: .3rem 1.1rem;
+  font-size: .72rem;
+  color: #c084fc;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  margin-bottom: 1.2rem;
+  background: #c084fc0d;
+}
+.hero h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3rem, 9vw, 6.5rem);
+  letter-spacing: .06em;
+  line-height: .92;
+  background: linear-gradient(135deg, #f0eeff 30%, #c084fc 80%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  color: var(--muted);
+  margin-top: .9rem;
+  font-size: 1rem;
+  letter-spacing: .02em;
+}
+
+/* ═══════════════════════════════════════════
+   STATS BAR
+═══════════════════════════════════════════ */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 2.5rem 0 1rem;
+}
+.stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.6rem 1rem;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s;
+}
+.stat:hover { transform: translateY(-3px); }
+.stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #ffffff05, transparent);
+  pointer-events: none;
+}
+.stat-n {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.2rem;
+  letter-spacing: .05em;
+  line-height: 1;
+}
+.stat-l {
+  color: var(--muted);
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  margin-top: .35rem;
+}
+
+/* ═══════════════════════════════════════════
+   GOALS GRID
+═══════════════════════════════════════════ */
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 1.4rem;
+  margin-top: 2rem;
+}
+
+/* ═══════════════════════════════════════════
+   GOAL CARD
+═══════════════════════════════════════════ */
+.gcard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 1.6rem;
+  backdrop-filter: blur(16px);
+  position: relative;
+  overflow: hidden;
+  transition: transform .25s, border-color .25s, box-shadow .25s;
+  animation: fadeUp .5s ease both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.gcard:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 64px rgba(0,0,0,.55);
+}
+
+.gcard::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--glow-color, linear-gradient(90deg, var(--neon), var(--fire)));
+  border-radius: 22px 22px 0 0;
+}
+.gcard::after {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 180px; height: 180px;
+  background: var(--glow-dot, #c084fc08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cat-health   { --glow-color: linear-gradient(90deg,#34d399,#10b981); --glow-dot: #34d3990d; }
+.cat-career   { --glow-color: linear-gradient(90deg,#60a5fa,#3b82f6); --glow-dot: #60a5fa0d; }
+.cat-learning { --glow-color: linear-gradient(90deg,#fbbf24,#f59e0b); --glow-dot: #fbbf240d; }
+.cat-finance  { --glow-color: linear-gradient(90deg,#a3e635,#84cc16); --glow-dot: #a3e6350d; }
+.cat-personal { --glow-color: linear-gradient(90deg,#c084fc,#9333ea); --glow-dot: #c084fc0d; }
+.cat-fitness  { --glow-color: linear-gradient(90deg,#fb923c,#f97316); --glow-dot: #fb923c0d; }
+.cat-creative { --glow-color: linear-gradient(90deg,#f472b6,#ec4899); --glow-dot: #f472b60d; }
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .6rem;
+  margin-bottom: .3rem;
+}
+.card-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: .05em;
+  line-height: 1.1;
+}
+.badge {
+  font-size: .66rem;
+  font-weight: 700;
+  padding: .25rem .75rem;
+  border-radius: 99px;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  flex-shrink: 0;
+}
+.b-not_started { background: #1c1c2a; color: var(--muted); }
+.b-in_progress { background: #1a1035; color: #c084fc; box-shadow: 0 0 10px #c084fc22; }
+.b-completed   { background: #052618; color: #34d399; box-shadow: 0 0 10px #34d39922; }
+
+.card-cat  { font-size: .76rem; color: var(--muted); margin: .3rem 0 .7rem; }
+.card-desc { font-size: .84rem; color: #8885a0; margin-bottom: .9rem; line-height: 1.55; }
+
+.day-track {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: .9rem;
+}
+.day-dot {
+  width: 9px; height: 9px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background .3s;
+}
+.day-dot.done  { background: var(--neon); }
+.day-dot.today { background: var(--fire); box-shadow: 0 0 6px var(--fire); }
+.day-track-more { font-size: .68rem; color: var(--muted); margin-left: 3px; }
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: .4rem 0 .9rem;
+}
+.ring-wrap {
+  position: relative;
+  width: 62px; height: 62px;
+  flex-shrink: 0;
+}
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: #ffffff0e; stroke-width: 5; }
+.ring-fg {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1);
+}
+.ring-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: .92rem;
+  letter-spacing: .04em;
+}
+.bar-area { flex: 1; }
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: .72rem;
+  color: var(--muted);
+  margin-bottom: .4rem;
+}
+.bar-bg {
+  height: 6px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 1.4s cubic-bezier(.22,1,.36,1);
+}
+
+.milestones {
+  display: flex;
+  gap: .4rem;
+  margin-bottom: .75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mstone {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .88rem;
+  border: 2px solid var(--border);
+  transition: all .35s;
+  cursor: default;
+}
+.mstone.hit      { border-color: var(--gold);  background: #1a1500; box-shadow: 0 0 14px var(--gold); }
+.mstone.hit-ice  { border-color: var(--ice);   background: #001a2e; box-shadow: 0 0 14px var(--ice); }
+.mstone.hit-fire { border-color: var(--fire);  background: #1a0a00; box-shadow: 0 0 14px var(--fire); }
+.mstone-day { border-style: dashed; border-color: #ffffff1a; }
+
+.days-rem {
+  font-size: .76rem;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--muted);
+  margin-bottom: .85rem;
+}
+.days-pill {
+  background: #ffffff08;
+  border: 1px solid var(--border);
+  padding: .15rem .65rem;
+  border-radius: 99px;
+  font-weight: 700;
+  color: var(--text);
+  font-size: .78rem;
+}
+.days-pill.urgent { background: #2d0a0a; color: #f87171; border-color: #f8717144; }
+.days-pill.done   { background: #052618; color: #34d399; border-color: #34d39944; }
+
+.streak-row {
+  display: flex;
+  gap: .6rem;
+  align-items: stretch;
+  background: #ffffff04;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: .85rem .9rem;
+  margin-bottom: .8rem;
+}
+.streak-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: .15rem;
+}
+.streak-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.1rem;
+  letter-spacing: .05em;
+  color: var(--fire);
+  line-height: 1;
+}
+.streak-num.pulse { animation: streakPulse 2s ease-in-out infinite; }
+@keyframes streakPulse {
+  0%,100% { text-shadow: 0 0 8px var(--fire); }
+  50%      { text-shadow: 0 0 28px var(--fire), 0 0 55px var(--fire); }
+}
+.streak-label {
+  font-size: .63rem;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.35;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.streak-divider { width: 1px; background: var(--border); margin: .2rem 0; flex-shrink: 0; }
+.streak-dots-col { flex: 2; }
+.streak-dots { display: flex; gap: 4px; margin-bottom: .3rem; justify-content: center; }
+.sdot {
+  width: 13px; height: 13px;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background .3s, box-shadow .3s;
+}
+.sdot.on { background: var(--fire); box-shadow: 0 0 7px var(--fire); }
+
+.streak-badges { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .85rem; }
+.sbadge {
+  font-size: .68rem;
+  padding: .22rem .6rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: transparent;
+  transition: all .3s;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.sbadge.on { border-color: var(--fire); color: var(--fire); background: #1a0800; box-shadow: 0 0 10px #fb923c33; }
+
+.card-actions {
+  display: flex;
+  gap: .5rem;
+  margin-top: .2rem;
+  flex-wrap: wrap;
+}
+.abtn {
+  flex: 1;
+  min-width: 70px;
+  padding: .48rem .7rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  font-family: 'Outfit', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition: background .2s, border-color .2s, transform .15s, box-shadow .2s;
+  color: var(--text);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+}
+.abtn:hover { transform: translateY(-1px); }
+.abtn-checkin {
+  flex: 2;
+  background: linear-gradient(135deg, #1a0a00, #2d1200);
+  border-color: #fb923c44;
+  color: var(--fire);
+}
+.abtn-checkin:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fb923c, #ef4444);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 0 22px #fb923c55;
+}
+.abtn-checkin:disabled { opacity: .55; cursor: default; transform: none; }
+.abtn-edit:hover { background: #1a1035; border-color: #c084fc55; }
+.abtn-del        { color: #f87171; }
+.abtn-del:hover  { background: #1a0a0a; border-color: #f8717155; }
+
+.empty {
+  text-align: center;
+  padding: 7rem 2rem;
+  animation: fadeUp .6s ease both;
+}
+.empty-icon { font-size: 5.5rem; margin-bottom: 1rem; display: block; }
+.empty h2 { font-family: 'Bebas Neue', sans-serif; font-size: 2.8rem; letter-spacing: .06em; color: var(--text); }
+.empty p { color: var(--muted); margin: .6rem 0 2rem; font-size: .95rem; }
+.empty-cta {
+  background: linear-gradient(135deg, var(--neon), #7c3aed);
+  color: #fff;
+  padding: .85rem 2.2rem;
+  border-radius: 99px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .95rem;
+  box-shadow: 0 0 35px #c084fc44;
+  transition: box-shadow .2s, transform .15s;
+  display: inline-block;
+}
+.empty-cta:hover { box-shadow: 0 0 55px #c084fc77; transform: scale(1.04); }
+
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .goals-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="hero">
+  <div class="hero-tag">⚡ Mission Control</div>
+  <h1>YOUR GOALS<br>UNIVERSE</h1>
+  <p class="hero-sub">Every day is a step closer. Track your journey, own your destiny.</p>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-n" style="color:var(--neon)">{{ total }}</div>
+    <div class="stat-l">Total Goals</div>
+  </div>
+  <div class="stat">
+    <div class="stat-n" style="color:var(--fire)">{{ in_progress }}</div>
+    <div class="stat-l">In Progress</div>
+  </div>
+  <div class="stat">
+    <div class="stat-n" style="color:#34d399">{{ completed }}</div>
+    <div class="stat-l">Completed</div>
+  </div>
+</div>
+
+{% if goals %}
+<div class="goals-grid">
+{% for goal in goals %}
+{% with p=goal.progress dr=goal.days_remaining de=goal.days_elapsed %}
+
+<div class="gcard cat-{{ goal.category }}"
+     style="animation-delay:{{ forloop.counter0 }}00ms"
+     id="card-{{ goal.pk }}">
+
+  <div class="card-top">
+    <div class="card-title">{{ goal.title }}</div>
+    <span class="badge b-{{ goal.status }}">{{ goal.get_status_display }}</span>
+  </div>
+  <div class="card-cat">{{ goal.get_category_display }}</div>
+
+  {% if goal.description %}
+  <div class="card-desc">{{ goal.description|truncatechars:85 }}</div>
+  {% endif %}
+
+  <div class="day-track">
+    {% for i in "123456789012345678901234567890"|make_list %}
+      {% if forloop.counter <= goal.total_days and forloop.counter <= 30 %}
+        {% if forloop.counter < de %}
+          <div class="day-dot done" title="Day {{ forloop.counter }} — done"></div>
+        {% elif forloop.counter == de %}
+          <div class="day-dot today" title="Day {{ forloop.counter }} — today"></div>
+        {% else %}
+          <div class="day-dot" title="Day {{ forloop.counter }}"></div>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    {% if goal.total_days > 30 %}
+      <span class="day-track-more">+{{ goal.total_days|add:"-30" }} more</span>
+    {% endif %}
+  </div>
+
+  <div class="progress-row">
+    <div class="ring-wrap">
+      <svg width="62" height="62" viewBox="0 0 62 62">
+        <circle class="ring-bg" cx="31" cy="31" r="25"/>
+        <circle class="ring-fg" cx="31" cy="31" r="25"
+          stroke="{% if p >= 100 %}#34d399{% elif p >= 75 %}#fb923c{% elif p >= 50 %}#fbbf24{% else %}#c084fc{% endif %}"
+          stroke-dasharray="157.08"
+          stroke-dashoffset="157.08"
+          data-progress="{{ p }}"/>
+      </svg>
+      <div class="ring-text">{{ p }}%</div>
+    </div>
+
+    <div class="bar-area">
+      <div class="bar-label">
+        <span>Day {{ de }} of {{ goal.total_days }}</span>
+        <span>{{ p }}%</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill"
+             style="width:0%;
+               background:{% if p >= 100 %}linear-gradient(90deg,#34d399,#10b981)
+               {% elif p >= 75 %}linear-gradient(90deg,#fb923c,#fbbf24)
+               {% elif p >= 50 %}linear-gradient(90deg,#fbbf24,#a3e635)
+               {% else %}linear-gradient(90deg,#c084fc,#60a5fa){% endif %};"
+             data-width="{{ p }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="milestones">
+    <div class="mstone {% if goal.milestone_25 %}hit{% endif %}" title="25% done">🚀</div>
+    <div class="mstone {% if goal.milestone_50 %}hit{% endif %}" title="50% done">⚡</div>
+    <div class="mstone {% if goal.milestone_75 %}hit{% endif %}" title="75% done">🔥</div>
+    <div class="mstone {% if goal.milestone_100 %}hit{% endif %}" title="Goal complete">🏆</div>
+    <div class="mstone mstone-day {% if goal.milestone_halfday %}hit-ice{% endif %}"
+         title="Halfway day (Day {{ goal.halfway_day }})">🌗</div>
+    <div class="mstone mstone-day {% if goal.milestone_lastday %}hit-fire{% endif %}"
+         title="Final day">🏁</div>
+  </div>
+
+  <div class="days-rem">
+    🕐
+    <span class="days-pill {% if dr == 0 %}done{% elif dr <= 5 %}urgent{% endif %}">
+      {% if dr == 0 %}Final day!{% elif dr == 1 %}1 day left{% else %}{{ dr }} days left{% endif %}
+    </span>
+    <span>of {{ goal.total_days }}-day goal</span>
+  </div>
+
+  <div class="streak-row">
+    <div class="streak-box">
+      <div class="streak-num {% if goal.current_streak >= goal.total_days %}pulse{% elif goal.current_streak >= 7 %}pulse{% endif %} streak-num-live"
+           data-pk="{{ goal.pk }}" data-total="{{ goal.total_days }}">{{ goal.current_streak }}</div>
+      <div class="streak-label">🔥 Current<br>Streak</div>
+    </div>
+    <div class="streak-divider"></div>
+    <div class="streak-box">
+      <div class="streak-num longest-num-live" data-pk="{{ goal.pk }}"
+           style="color:var(--gold)">{{ goal.longest_streak }}</div>
+      <div class="streak-label">⭐ Longest<br>Streak</div>
+    </div>
+    <div class="streak-divider"></div>
+    <div class="streak-box streak-dots-col">
+      <div class="streak-dots" data-pk="{{ goal.pk }}" data-total="{{ goal.total_days }}">
+        {% with dot_count=goal.total_days|default:7 %}
+          {% for i in "1234567"|make_list %}
+            {% if forloop.counter <= goal.total_days and forloop.counter <= 7 %}
+              <div class="sdot {% if forloop.counter <= goal.current_streak %}on{% endif %}"
+                   title="Day {{ forloop.counter }}"></div>
+            {% endif %}
+          {% endfor %}
+        {% endwith %}
+      </div>
+      <div class="streak-label">Last {{ goal.total_days|default:7 }} days</div>
+    </div>
+  </div>
+
+  <div class="streak-badges">
+    {% if goal.total_days >= 3 %}
+    <span class="sbadge {% if goal.milestone_streak3 %}on{% endif %}" title="3-day streak">🔥 ×3</span>
+    {% endif %}
+    {% if goal.total_days >= 7 %}
+    <span class="sbadge {% if goal.milestone_streak7 %}on{% endif %}" title="7-day streak">⚡ ×7</span>
+    {% endif %}
+    {% if goal.total_days >= 14 %}
+    <span class="sbadge {% if goal.milestone_streak14 %}on{% endif %}" title="14-day streak">💎 ×14</span>
+    {% endif %}
+    {% if goal.total_days >= 30 %}
+    <span class="sbadge {% if goal.milestone_streak30 %}on{% endif %}" title="30-day streak">🌋 ×30</span>
+    {% endif %}
+  </div>
+
+  <div class="card-actions">
+    <button
+      class="abtn abtn-checkin"
+      id="checkin-btn-{{ goal.pk }}"
+      onclick="doCheckin({{ goal.pk }}, this)"
+      {% if goal.checkin_today %}disabled{% endif %}>
+      {% if goal.checkin_today %}✅ Checked In Today{% else %}🔥 Check In Today{% endif %}
+    </button>
+    <a href="/edit/{{ goal.pk }}/" class="abtn abtn-edit">✏️ Edit</a>
+    <form method="post" action="/delete/{{ goal.pk }}/" style="display:contents">
+      {% csrf_token %}
+      <button class="abtn abtn-del"
+              onclick="return confirm('Delete \'{{ goal.title }}\'?')">🗑</button>
+    </form>
+  </div>
+
+</div>
+{% endwith %}
+{% endfor %}
+</div>
+
+{% else %}
+<div class="empty">
+  <span class="empty-icon">🌌</span>
+  <h2>The Void Awaits</h2>
+  <p>You haven't launched any goals yet. Start your first mission now.</p>
+  <a href="/add/" class="empty-cta">⚡ Launch First Goal</a>
+</div>
+{% endif %}
+
+{% block extra_js %}
+<style>
+/* ── Check-in cinematic overlay ── */
+#checkin-cinematic {
+  position: fixed; inset: 0;
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#checkin-cinematic.show { display: flex; }
+#checkin-bg-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+.cin-card {
+  position: relative;
+  z-index: 10;
+  max-width: 480px;
+  width: 90%;
+  text-align: center;
+  padding: 3rem 2.5rem 2.5rem;
+  border-radius: 28px;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(28px);
+  background: rgba(8,6,18,0.75);
+  animation: cinPop .55s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes cinPop {
+  from { opacity:0; transform: scale(.5) translateY(40px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+.cin-streak-ring {
+  width: 120px; height: 120px;
+  margin: 0 auto 1.2rem;
+  position: relative;
+}
+.cin-streak-ring svg { transform: rotate(-90deg); }
+.cin-ring-bg  { fill:none; stroke: rgba(255,255,255,0.07); stroke-width:7; }
+.cin-ring-arc { fill:none; stroke-width:7; stroke-linecap:round;
+  stroke-dasharray: 314.16;
+  stroke-dashoffset: 314.16;
+  transition: stroke-dashoffset 1.4s cubic-bezier(.22,1,.36,1); }
+.cin-ring-num {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  font-family:'Bebas Neue',sans-serif;
+}
+.cin-ring-big { font-size: 2.8rem; line-height:1; }
+.cin-ring-label { font-size:.6rem; color:var(--muted); letter-spacing:.14em; text-transform:uppercase; }
+
+.cin-theme-tag {
+  font-size:.68rem; letter-spacing:.18em; text-transform:uppercase;
+  font-weight:700; margin-bottom:.6rem;
+}
+.cin-headline {
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(2rem,6vw,3.2rem);
+  letter-spacing:.06em; line-height:1;
+  margin-bottom:.7rem;
+}
+.cin-quote {
+  font-size:.9rem; color:#b8b4d0;
+  font-style:italic; line-height:1.6;
+  margin-bottom:.5rem;
+}
+.cin-author { font-size:.72rem; color:var(--muted); margin-bottom:1.6rem; }
+.cin-mystery {
+  font-size:.78rem; color:var(--muted);
+  border: 1px dashed rgba(255,255,255,0.12);
+  border-radius:10px; padding:.6rem 1rem;
+  margin-bottom:1.4rem; line-height:1.5;
+}
+.cin-mystery strong { color:var(--text); }
+.cin-close {
+  background: linear-gradient(135deg, var(--neon), #7c3aed);
+  color:#fff; border:none; border-radius:99px;
+  padding:.7rem 2.2rem; font-family:'Bebas Neue',sans-serif;
+  font-size:1.1rem; letter-spacing:.08em; cursor:pointer;
+  box-shadow: 0 0 32px #c084fc44;
+  transition: box-shadow .2s, transform .15s;
+}
+.cin-close:hover { box-shadow:0 0 55px #c084fc77; transform:scale(1.04); }
+.cin-particles {
+  position:absolute; inset:0; pointer-events:none; overflow:hidden;
+}
+.cin-particle {
+  position:absolute;
+  border-radius:50%;
+  animation: cinFloat linear infinite;
+  opacity:0;
+}
+@keyframes cinFloat {
+  0%   { transform: translateY(110%) scale(0); opacity:0; }
+  10%  { opacity:1; }
+  90%  { opacity:.7; }
+  100% { transform: translateY(-20%) scale(1.2); opacity:0; }
+}
+</style>
+
+<!-- Check-in Cinematic Overlay -->
+<div id="checkin-cinematic">
+  <canvas id="checkin-bg-canvas"></canvas>
+  <div class="cin-particles" id="cin-particles"></div>
+  <div class="cin-card" id="cin-card">
+    <div class="cin-streak-ring">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle class="cin-ring-bg" cx="60" cy="60" r="50"/>
+        <circle class="cin-ring-arc" id="cin-arc" cx="60" cy="60" r="50" stroke="#c084fc"/>
+      </svg>
+      <div class="cin-ring-num">
+        <span class="cin-ring-big" id="cin-streak-num">1</span>
+        <span class="cin-ring-label">day streak</span>
+      </div>
+    </div>
+    <div class="cin-theme-tag" id="cin-tag">🔥 Daily Mission</div>
+    <div class="cin-headline" id="cin-headline">MISSION LOGGED</div>
+    <div class="cin-quote" id="cin-quote">"Push yourself, because no one else is going to do it for you."</div>
+    <div class="cin-author" id="cin-author">— Unknown</div>
+    <div class="cin-mystery" id="cin-mystery">🔭 <strong>Come back tomorrow</strong> to unlock your next transmission.</div>
+    <button class="cin-close" id="cin-close-btn">CONTINUE MISSION 🚀</button>
+  </div>
+</div>
+
+<script>
+window.addEventListener('load', () => {
+  document.querySelectorAll('.ring-fg[data-progress]').forEach(circle => {
+    const p = parseInt(circle.dataset.progress) || 0;
+    const targetOffset = 157.08 - (p / 100) * 157.08;
+    setTimeout(() => { circle.style.strokeDashoffset = targetOffset; }, 300);
+  });
+  document.querySelectorAll('.bar-fill[data-width]').forEach(bar => {
+    setTimeout(() => { bar.style.width = bar.dataset.width + '%'; }, 300);
+  });
+});
+
+function getCsrf(){
+  const el = document.querySelector('[name=csrfmiddlewaretoken]');
+  if(el) return el.value;
+  const m = document.cookie.match(/csrftoken=([^;]+)/);
+  return m ? m[1] : '';
+}
+
+/* ── 30 unique daily themes ── */
+const ALL_THEMES = [
+  { tag:'🚀 Launch Sequence',  headline:'ORBIT ACHIEVED',      color:'#60a5fa', bg:['#0a0f2e','#060d24'], quote:'"Shoot for the moon. Even if you miss, you\'ll land among the stars."', author:'— Norman Vincent Peale', mystery:'Tomorrow: <strong>Day 2 unlocks your Warp Drive.</strong> Will you make it?' },
+  { tag:'🔥 Ignition',         headline:'FUEL BURNING',        color:'#fb923c', bg:['#1a0800','#0d0400'], quote:'"The secret of getting ahead is getting started."', author:'— Mark Twain', mystery:'Day 3 holds a <strong>secret fire ritual.</strong> Come back to ignite it.' },
+  { tag:'⚡ Power Surge',      headline:'ENERGY SPIKED',       color:'#fbbf24', bg:['#1a1000','#0d0a00'], quote:'"Small daily improvements are the key to staggering long-term results."', author:'— Robin Sharma', mystery:'Tomorrow a <strong>new constellation</strong> unlocks on your star map.' },
+  { tag:'💎 Crystal Clear',    headline:'FOCUS LOCKED',        color:'#34d399', bg:['#001a0d','#000f08'], quote:'"You don\'t have to be extreme. Just consistent."', author:'— Mission Control', mystery:'Day 5 holds a <strong>secret signal</strong> from deep space. Only consistent pilots receive it.' },
+  { tag:'🌌 Deep Space',       headline:'SIGNAL SENT',         color:'#c084fc', bg:['#0e0520','#070310'], quote:'"The universe rewards those who show up every single day."', author:'— Stellar Wisdom', mystery:'Tomorrow\'s log includes a <strong>rare cosmic event.</strong> Keep your streak alive.' },
+  { tag:'🌋 Eruption',         headline:'UNSTOPPABLE',         color:'#f472b6', bg:['#1a0010','#0d0008'], quote:'"Discipline is the bridge between goals and accomplishment."', author:'— Jim Rohn', mystery:'One more day and your ship <strong>enters hyperspace.</strong> The galaxy is watching.' },
+  { tag:'🏆 Victory Lap',      headline:'WEEK ONE DONE',       color:'#fbbf24', bg:['#1a1200','#0d0900'], quote:'"It\'s not who you are that holds you back. It\'s who you think you\'re not."', author:'— Denis Waitley', mystery:'Week 2 begins tomorrow. <strong>The stakes get higher.</strong>' },
+  { tag:'🌠 Hyperdrive',       headline:'WARP SPEED',          color:'#60a5fa', bg:['#030d2e','#020820'], quote:'"Great things never come from comfort zones."', author:'— Unknown', mystery:'Your streak is becoming a <strong>gravitational force.</strong> Tomorrow pulls even harder.' },
+  { tag:'🛸 Alien Contact',    headline:'SIGNAL LOCKED',       color:'#34d399', bg:['#001510','#000d08'], quote:'"The only way to do great work is to love what you do."', author:'— Steve Jobs', mystery:'Day 10 incoming — a <strong>mystery transmission</strong> awaits consistent pilots.' },
+  { tag:'☄️ Comet Trail',      headline:'BLAZING FAST',        color:'#fb923c', bg:['#1a0500','#0d0200'], quote:'"Work hard in silence. Let success be your noise."', author:'— Frank Ocean', mystery:'Tomorrow: <strong>complete the comet arc</strong> and claim your cosmic badge.' },
+  { tag:'🔭 Observatory',      headline:'STARS ALIGNED',       color:'#a78bfa', bg:['#080320','#040110'], quote:'"Look up at the stars and not down at your feet."', author:'— Stephen Hawking', mystery:'Day 12 reveals a <strong>hidden galaxy</strong> only streakers can see.' },
+  { tag:'🌊 Tidal Force',      headline:'MOMENTUM BUILDING',   color:'#38bdf8', bg:['#001525','#000d18'], quote:'"You can\'t stop the waves, but you can learn to surf."', author:'— Jon Kabat-Zinn', mystery:'Tomorrow the tide <strong>turns in your favor.</strong> Be there for it.' },
+  { tag:'🧬 Evolution',        headline:'LEVEL UP',            color:'#4ade80', bg:['#001a08','#000e04'], quote:'"Every day you either get better or you get worse. You never stay the same."', author:'— Tiger Woods', mystery:'Day 14 unlocks your <strong>2-week streak diamond.</strong> One more day!' },
+  { tag:'💎 Two Weeks',        headline:'DIAMOND STREAK',      color:'#67e8f9', bg:['#001a20','#000d14'], quote:'"We are what we repeatedly do. Excellence is not an act, but a habit."', author:'— Aristotle', mystery:'You\'re now in the top 10% of goal-keepers. <strong>Day 15 awaits.</strong>' },
+  { tag:'🌅 Dawn Rising',      headline:'NEW HORIZON',         color:'#fcd34d', bg:['#1a0e00','#0d0700'], quote:'"Every morning we are born again. What we do today matters most."', author:'— Buddha', mystery:'Halfway is close. <strong>Day 16 is a turning point.</strong> Don\'t stop now.' },
+  { tag:'⚔️ Battle Mode',      headline:'WARRIOR MINDSET',     color:'#f87171', bg:['#1a0000','#0d0000'], quote:'"A warrior does not give up what he loves. He finds the love in what he does."', author:'— Dan Millman', mystery:'Tomorrow your inner warrior <strong>unlocks a new power.</strong>' },
+  { tag:'🌙 Midnight Run',     headline:'DARK SIDE CROSSED',   color:'#818cf8', bg:['#05050f','#020208'], quote:'"The darkest hour is just before the dawn."', author:'— Thomas Fuller', mystery:'Day 18 brings the <strong>midnight star — rarest badge</strong> in the universe.' },
+  { tag:'🪐 New Planet',       headline:'UNCHARTED TERRITORY', color:'#c084fc', bg:['#0f0520','#080310'], quote:'"Do not go where the path may lead. Go instead where there is no path and leave a trail."', author:'— Emerson', mystery:'You\'re in uncharted space. <strong>Day 19 is for explorers only.</strong>' },
+  { tag:'🦅 Eagle Eye',        headline:'PRECISION FOCUS',     color:'#fbbf24', bg:['#100a00','#080500'], quote:'"Concentrate all your thoughts upon the work at hand."', author:'— Alexander Bell', mystery:'Tomorrow: <strong>20 days strong.</strong> The eagle never looks down.' },
+  { tag:'🔱 Trident Power',    headline:'TWENTY DAYS',         color:'#38bdf8', bg:['#001020','#000810'], quote:'"Success is the sum of small efforts, repeated day in and day out."', author:'— Robert Collier', mystery:'10 more days to <strong>legendary 30-day status.</strong> You can taste it.' },
+  { tag:'🌺 Bloom',            headline:'GROWTH VISIBLE',      color:'#f472b6', bg:['#1a0010','#0d0008'], quote:'"Just when the caterpillar thought the world was over, it became a butterfly."', author:'— Unknown', mystery:'Day 22 — your goal is <strong>blooming in real time.</strong> Keep watering it.' },
+  { tag:'🧲 Magnetism',        headline:'ATTRACTING WINS',     color:'#a3e635', bg:['#081a00','#040d00'], quote:'"Your energy introduces you before you even speak."', author:'— Unknown', mystery:'Tomorrow\'s pull is stronger. <strong>The universe is noticing you.</strong>' },
+  { tag:'🏔️ Summit View',      headline:'ALMOST THERE',        color:'#94a3b8', bg:['#0a0f18','#050810'], quote:'"It always seems impossible until it\'s done."', author:'— Nelson Mandela', mystery:'Day 24 — you can see the <strong>summit from here.</strong> Don\'t look down.' },
+  { tag:'💫 Supernova',        headline:'EXPLOSIVE PROGRESS',  color:'#fde68a', bg:['#1a1000','#0d0800'], quote:'"Some people want it to happen. Some wish it would happen. Others make it happen."', author:'— Michael Jordan', mystery:'6 days left. <strong>A supernova is forming</strong> in your goal\'s core.' },
+  { tag:'🛡️ Unbreakable',      headline:'SHIELD ACTIVATED',    color:'#60a5fa', bg:['#000d1a','#00060d'], quote:'"The secret of your future is hidden in your daily routine."', author:'— Mike Murdock', mystery:'5 more days. <strong>Your shield is now legendary.</strong> Almost unbreakable.' },
+  { tag:'🌟 Star Forged',      headline:'FORGED IN FIRE',      color:'#fbbf24', bg:['#150a00','#0a0500'], quote:'"Strength does not come from physical capacity. It comes from indomitable will."', author:'— Gandhi', mystery:'4 days left. Stars are <strong>aligning for your completion.</strong>' },
+  { tag:'🎯 Locked In',        headline:'BULLS EYE',           color:'#34d399', bg:['#001208','#000904'], quote:'"Focus on the journey, not the destination."', author:'— Greg Anderson', mystery:'3 days left. <strong>The target is in sight.</strong> Don\'t blink.' },
+  { tag:'⏳ Final Stretch',    headline:'ALMOST LEGENDARY',    color:'#fb923c', bg:['#150500','#0a0200'], quote:'"Don\'t watch the clock. Do what it does. Keep going."', author:'— Sam Levenson', mystery:'<strong>2 days left.</strong> The finish line is glowing. Run.' },
+  { tag:'🔥 Penultimate',      headline:'ONE MORE SLEEP',      color:'#f87171', bg:['#1a0000','#0d0000'], quote:'"You\'ve come too far to only come this far."', author:'— Unknown', mystery:'<strong>Tomorrow is your final day.</strong> Make it legendary.' },
+  { tag:'🏁 Final Day',        headline:'GLORY AWAITS',        color:'#fbbf24', bg:['#1a1200','#0d0900'], quote:'"The miracle isn\'t that I finished. The miracle is that I had the courage to start."', author:'— John Bingham', mystery:'<strong>This is your final check-in.</strong> Complete it and claim immortality.' },
+];
+
+function getThemeForStreak(streak) {
+  const idx = Math.min(streak - 1, ALL_THEMES.length - 1);
+  return ALL_THEMES[idx];
+}
+
+/* ── Canvas warp effect for overlay ── */
+let warpCanvas, warpCtx, warpRunning = false, warpLines = [];
+function startWarp(color) {
+  warpCanvas = document.getElementById('checkin-bg-canvas');
+  warpCtx    = warpCanvas.getContext('2d');
+  warpCanvas.width  = window.innerWidth;
+  warpCanvas.height = window.innerHeight;
+  warpLines  = Array.from({length:80}, () => ({
+    angle: Math.random() * Math.PI * 2,
+    r: Math.random() * 80,
+    speed: Math.random() * 14 + 4,
+    width: Math.random() * 1.5 + .3,
+    len: Math.random() * 60 + 20,
+    alpha: Math.random() * .6 + .2,
+  }));
+  warpRunning = true;
+  const cx = warpCanvas.width / 2, cy = warpCanvas.height / 2;
+  function drawWarp() {
+    if (!warpRunning) return;
+    warpCtx.fillStyle = 'rgba(6,4,16,0.18)';
+    warpCtx.fillRect(0,0,warpCanvas.width,warpCanvas.height);
+    warpLines.forEach(l => {
+      l.r += l.speed;
+      if (l.r > Math.max(warpCanvas.width, warpCanvas.height)) l.r = 0;
+      const x1 = cx + Math.cos(l.angle) * l.r;
+      const y1 = cy + Math.sin(l.angle) * l.r;
+      const x2 = cx + Math.cos(l.angle) * (l.r + l.len * (l.r / 300));
+      const y2 = cy + Math.sin(l.angle) * (l.r + l.len * (l.r / 300));
+      warpCtx.save();
+      warpCtx.globalAlpha = l.alpha * Math.min(1, l.r / 80);
+      warpCtx.strokeStyle = color;
+      warpCtx.lineWidth   = l.width;
+      warpCtx.shadowBlur  = 6;
+      warpCtx.shadowColor = color;
+      warpCtx.beginPath();
+      warpCtx.moveTo(x1,y1); warpCtx.lineTo(x2,y2);
+      warpCtx.stroke();
+      warpCtx.restore();
+    });
+    requestAnimationFrame(drawWarp);
+  }
+  drawWarp();
+}
+function stopWarp() {
+  warpRunning = false;
+  if (warpCtx) warpCtx.clearRect(0,0,warpCanvas.width,warpCanvas.height);
+}
+
+/* ── Floating particles ── */
+function spawnParticles(color) {
+  const container = document.getElementById('cin-particles');
+  container.innerHTML = '';
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'cin-particle';
+    const size = Math.random() * 10 + 4;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      background:${color};
+      left:${Math.random()*100}%;
+      bottom:0;
+      animation-duration:${Math.random()*3+2.5}s;
+      animation-delay:${Math.random()*2}s;
+      box-shadow:0 0 ${size*2}px ${color};
+    `;
+    container.appendChild(p);
+  }
+}
+
+/* ── Show cinematic ── */
+function showCheckinCinematic(streak, goalTitle, totalDays) {
+  totalDays = totalDays || 30;
+  const theme = getThemeForStreak(streak);
+  const overlay = document.getElementById('checkin-cinematic');
+  const card    = document.getElementById('cin-card');
+
+  /* Set theme content */
+  document.getElementById('cin-tag').textContent       = theme.tag;
+  document.getElementById('cin-headline').textContent  = theme.headline;
+  document.getElementById('cin-quote').textContent     = theme.quote;
+  document.getElementById('cin-author').textContent    = theme.author;
+  document.getElementById('cin-streak-num').textContent = streak;
+
+  /* Streak ring — fill relative to goal length */
+  const arc = document.getElementById('cin-arc');
+  arc.style.stroke = theme.color;
+  arc.style.strokeDashoffset = 314.16;
+  const pct = Math.min(streak / totalDays, 1);
+  setTimeout(() => { arc.style.strokeDashoffset = 314.16 - pct * 314.16; }, 400);
+
+  document.getElementById('cin-streak-num').style.color = theme.color;
+  card.style.borderColor = theme.color + '44';
+  card.style.boxShadow   = `0 0 80px ${theme.color}22, 0 40px 120px rgba(0,0,0,.8)`;
+
+  /* Smart mystery text based on goal length */
+  const hint = document.getElementById('cin-mystery');
+  const daysLeft = totalDays - streak;
+  if (daysLeft <= 0) {
+    hint.innerHTML = `🏆 <strong>GOAL COMPLETE!</strong> You checked in every single day. Legendary.`;
+  } else if (daysLeft === 1) {
+    hint.innerHTML = `🔥 <strong>ONE DAY LEFT!</strong> Come back tomorrow to finish "${goalTitle}" completely!`;
+  } else if (goalTitle) {
+    hint.innerHTML = `🎯 <strong>"${goalTitle}"</strong> — ${daysLeft} days remaining. ${theme.mystery}`;
+  } else {
+    hint.innerHTML = `🔭 ${theme.mystery}`;
+  }
+
+  overlay.style.background = `radial-gradient(ellipse at center, ${theme.bg[0]} 0%, ${theme.bg[1]} 100%)`;
+  overlay.classList.add('show');
+  startWarp(theme.color);
+  spawnParticles(theme.color);
+  document.getElementById('cin-close-btn').onclick = closeCheckinCinematic;
+}
+
+function closeCheckinCinematic() {
+  document.getElementById('checkin-cinematic').classList.remove('show');
+  stopWarp();
+  document.getElementById('cin-particles').innerHTML = '';
+  /* Fire any queued milestone celebrations */
+  if (celebrations.length && celebIdx < celebrations.length) showNextCelebration();
+}
+
+/* ── Check-in ── */
+function doCheckin(pk, btn) {
+  btn.disabled    = true;
+  btn.textContent = '⏳ Logging mission…';
+  const goalTitle = btn.closest('.gcard')?.querySelector('.card-title')?.textContent?.trim() || '';
+  const totalDays = parseInt(btn.closest('.gcard')?.querySelector('.streak-num-live')?.dataset?.total) || 30;
+  fetch(`/checkin/${pk}/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' },
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.already) { btn.textContent = '✅ Checked In Today'; return; }
+    const s = data.streak;
+
+    /* Update card UI */
+    const curEl = document.querySelector(`.streak-num-live[data-pk="${pk}"]`);
+    const lonEl = document.querySelector(`.longest-num-live[data-pk="${pk}"]`);
+    if (curEl) {
+      const totalDays = parseInt(curEl.dataset.total) || 7;
+      curEl.textContent = s;
+      curEl.classList.toggle('pulse', s >= Math.min(totalDays, 7));
+      const dotsWrap = document.querySelector(`.streak-dots[data-pk="${pk}"]`);
+      dotsWrap?.querySelectorAll('.sdot').forEach((dot, i) => {
+        dot.classList.toggle('on', i < Math.min(s, totalDays, 7));
+      });
+    }
+    if (lonEl) lonEl.textContent = data.longest;
+    btn.textContent = `✅ Day ${s} Done!`;
+    btn.style.background  = 'linear-gradient(135deg,#34d399,#059669)';
+    btn.style.color       = '#fff';
+    btn.style.borderColor = 'transparent';
+
+    /* Queue milestone celebrations */
+    if (data.celebrate?.length) {
+      data.celebrate.forEach(c => celebrations.push(c));
+    }
+
+    /* Launch cinematic — this is the main event */
+    showCheckinCinematic(s, goalTitle, totalDays);
+  })
+  .catch(() => { btn.disabled = false; btn.textContent = '🔥 Check In Today'; });
+}
+</script>
+{% endblock %}
+
+{% endblock %}
