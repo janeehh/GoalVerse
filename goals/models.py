@@ -73,4 +73,4 @@ class Goal(models.Model):
         return self.last_checkin == timezone.now().date()
 
     def __str__(self):
-        return self.title
+        return self.titleS

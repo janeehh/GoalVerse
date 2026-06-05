@@ -10,7 +10,7 @@
   <style>
     :root { --bg:#07060f;--card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);--text:#f0eeff;--muted:#6b6880;--neon:#c084fc;--fire:#fb923c; }
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-    body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:none;}
+    body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:2rem 0;cursor:none;}
     #cur-dot{position:fixed;width:8px;height:8px;background:#c084fc;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 14px #c084fc,0 0 28px #c084fc88;}
     #cur-ring{position:fixed;width:36px;height:36px;border:1.5px solid rgba(192,132,252,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .3s,height .3s;}
     #bg{position:fixed;inset:0;z-index:0;pointer-events:none;}
@@ -25,15 +25,12 @@
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
     .logo-name{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:.14em;background:linear-gradient(135deg,#f0eeff 30%,#c084fc 80%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;}
     .logo-tagline{font-size:.72rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:.2rem;}
-
-    /* Google btn */
     .google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.75rem;padding:.82rem 1.2rem;border-radius:14px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:var(--text);font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;text-decoration:none;transition:background .2s,border-color .2s,box-shadow .2s,transform .15s;margin-bottom:1.3rem;position:relative;overflow:hidden;}
     .google-btn:hover{border-color:rgba(192,132,252,0.45);box-shadow:0 0 28px rgba(192,132,252,0.2);transform:translateY(-2px);}
     .google-icon{width:20px;height:20px;flex-shrink:0;}
     .divider{display:flex;align-items:center;gap:.8rem;margin-bottom:1.3rem;}
     .divider-line{flex:1;height:1px;background:var(--border);}
     .divider-text{font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}
-
     .field{margin-bottom:.95rem;}
     .field label{display:block;font-size:.7rem;color:var(--muted);margin-bottom:.4rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;}
     .field input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;padding:.68rem 1rem;color:var(--text);font-family:'Outfit',sans-serif;font-size:.9rem;transition:border-color .2s,box-shadow .2s,background .2s;}
@@ -41,7 +38,6 @@
     .field input::placeholder{color:var(--muted);}
     .field-hint{font-size:.68rem;color:var(--muted);margin-top:.3rem;line-height:1.4;}
     .errorlist{list-style:none;margin-top:.3rem;color:#f87171;font-size:.74rem;}
-
     .btn-primary{width:100%;background:linear-gradient(135deg,#c084fc,#9333ea);color:#fff;border:none;border-radius:12px;padding:.85rem;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.1em;cursor:pointer;margin-top:.4rem;transition:box-shadow .2s,transform .15s;box-shadow:0 0 28px rgba(192,132,252,0.3);}
     .btn-primary:hover{box-shadow:0 0 45px rgba(192,132,252,0.5);transform:translateY(-2px);}
     .auth-footer{text-align:center;margin-top:1.3rem;font-size:.82rem;color:var(--muted);}
@@ -62,7 +58,6 @@
       <p class="logo-tagline">Begin your mission</p>
     </div>
 
-    <!-- Google signup -->
     <a href="/accounts/google/login/" class="google-btn">
       <svg class="google-icon" viewBox="0 0 24 24">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>

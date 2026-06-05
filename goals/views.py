@@ -115,6 +115,7 @@ def checkin(request, pk):
 @login_required
 def add_goal(request):
     if request.method == 'POST':
+        print("POST DATA:",request.POST)
         form = GoalForm(request.POST)
         if form.is_valid():
             goal        = form.save(commit=False)
@@ -154,7 +155,7 @@ def signup_view(request):
         form = UserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             return redirect('dashboard')
     else:
         form = UserCreationForm()
