@@ -31,7 +31,7 @@ class Goal(models.Model):
     status      = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
     progress    = models.IntegerField(default=0)
     total_days  = models.PositiveIntegerField(default=30)
-    start_date  = models.DateField(default=timezone.now)
+    start_date  = models.DateField(default=timezone.localdate)
     created_at  = models.DateTimeField(auto_now_add=True)
 
     # Streak tracking
